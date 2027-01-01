@@ -9,7 +9,7 @@ Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te 
 ## Wat kan het
 - De hele Koran, één kort stuk per scherm; lange verzen zijn geknipt
 - Medina-schrift met duidelijke harakat
-- Engelse vertaling en korte uitleg per vers
+- Engelse vertaling, en bij een deel van de verzen een noot of korte uitleg
 - Je geeft aan of een vers makkelijk of moeilijk was, en de app past zich daarop aan
 - Recitatie van Yasser Al-Dosari, waarbij het woord dat klinkt oplicht
 - Alle recitatie op je telefoon bewaren (1,5 GB), zodat het ook zonder internet werkt
