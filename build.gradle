@@ -1,0 +1,16 @@
+// Bouwt de APK met losse open-source onderdelen (aapt2, r8, apksig, android-all), zonder Android SDK.
+plugins { id 'java' }
+repositories { mavenCentral(); maven { url 'https://dl.google.com/dl/android/maven2/' } }
+configurations { tools; aapt; testRuntimeClasspath { exclude module: 'nativeruntime-dist-compat' } }
+dependencies {
+  compileOnly 'org.robolectric:android-all:14-robolectric-10818077'
+  testImplementation 'org.robolectric:android-all:14-robolectric-10818077'
+  testImplementation 'org.robolectric:robolectric:4.14.1', 'junit:junit:4.13.2'
+  tools 'com.android.tools:r8:8.7.18', 'com.android.tools.build:apksig:8.7.3'
+  aapt 'com.android.tools.build:aapt2:8.7.3-12006047:linux'
+}
+sourceSets { main { java.srcDirs=['app/src/main/java','build/r']; resources.srcDirs=[] }; test { java.srcDirs=['app/src/test/java']; resources.srcDirs=['app/src/test/resources'] } }
+java { toolchain { } }
+tasks.withType(JavaCompile) { options.release=11; options.encoding='UTF-8' }
+test { systemProperty 'robolectric.offline','false'; maxHeapSize='2g'; testLogging { events 'passed','failed'; exceptionFormat 'full'; showStandardStreams=true } }
+task paths { doLast { new File('build').mkdirs(); file('build/paths').text = "TOOLS='${configurations.tools.asPath}'\nAAPT='${configurations.aapt.singleFile}'\nANDROID='${configurations.compileClasspath.find{it.name.startsWith('android-all')}}'\n" } }

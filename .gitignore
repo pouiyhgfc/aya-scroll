@@ -1,0 +1,12 @@
+sleutel.p12
+wachtwoord.txt
+*.p12
+*.jks
+*.apk
+*.zip
+*.mp3
+build/
+.gradle/
+t/
+__pycache__/
+local.properties

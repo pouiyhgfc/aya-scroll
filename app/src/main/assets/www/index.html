@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aya scroll</title>
+<meta name="claude:search" content="A calm scroll feed for learning to read the Quran in Arabic. The whole Quran in short pieces, one per screen in the Madinah script. You mark each piece as easy or hard, and the app adapts the level and brings hard pieces back. With recitation, word meanings and an English translation.">
+<link rel="preload" href="hafs.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:block}
+@font-face{font-family:Hafs;src:url(hafs.ttf) format("truetype");font-display:block}
+:root{--bg:#0f1f19;--ink:#fff9ec;--soft:#a9b8ae;--line:#2b3f36;--fill:#1b3028;--a:#f2bd74;--on:#0f1f19}
+:root.papier{--bg:#fbf6e9;--ink:#15130f;--soft:#5f5a4c;--line:#d9d0b8;--fill:#efe7d1;--a:#0f5a41;--on:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+.papier body{color-scheme:light}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+nav{position:fixed;inset:0 0 auto;z-index:2;display:flex;justify-content:center;gap:2px;padding:4px 8px;background:var(--bg)}
+nav button{padding:0 12px;color:var(--soft);font-weight:500}
+nav button[aria-pressed=true]{color:var(--ink);font-weight:600}
+#bar{position:fixed;inset:52px 20px auto;z-index:2;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--a);transition:width .3s}
+#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:0}
+#feed::-webkit-scrollbar{display:none}
+.card{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;padding:66px 18px 14px;display:flex;flex-direction:column;align-items:center}
+.mid{flex:1;min-height:0;width:100%;max-width:680px;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
+.ar{margin:0;font-family:Hafs,serif;line-height:1.95;direction:rtl;-webkit-text-stroke:.012em currentColor;text-wrap:balance}
+.w{cursor:pointer}
+.w.lit{color:var(--a)}
+.gl{margin:0;min-height:27px;font-size:18px;color:var(--a);font-weight:500}
+.tr{position:relative;min-height:44px;display:grid;place-items:center}
+.tr p{margin:0;color:var(--soft);max-width:34em;text-wrap:pretty}
+.show{position:absolute;padding:0 20px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.card:not(.open) .tr p{visibility:hidden}.card.open .tr:not(.whole) .show{display:none}
+sup{font-size:.62em}.tr small{font-size:13px;white-space:nowrap}
+.foot{flex:none;width:100%;max-width:480px}
+.info{display:flex;align-items:center;color:var(--soft);font-size:14px;line-height:1.3}
+.info p{flex:1;margin:0}.info button{width:46px;display:grid;place-items:center;padding:0}
+.info svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.fav[aria-pressed=true]{color:var(--a)}.fav[aria-pressed=true] svg{fill:currentColor}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.rate button{min-height:54px;border-radius:16px;background:var(--fill);font-weight:600}
+.rate button[aria-pressed=true]{background:var(--a);color:var(--on)}
+.hint{margin:8px 0 0;text-align:center;font-size:14px;color:var(--soft)}
+.end{justify-content:center;text-align:center;gap:14px}
+.end h2{margin:0;font-size:32px;line-height:1.1;font-weight:700;text-wrap:balance}
+.end p{margin:0;max-width:27em;color:var(--soft);text-wrap:pretty}
+.end p b{color:var(--ink);font-weight:600}
+.end svg{width:min(44vw,24dvh);height:auto;overflow:visible}
+.main{padding:0 28px;border-radius:16px;background:var(--a);color:var(--on);font-weight:700;min-height:54px}
+dialog{width:min(100%,560px);max-width:100%;max-height:84dvh;overflow:auto;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;padding:24px 22px 26px;background:var(--fill);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 10px;font-size:24px;line-height:1.15}
+dialog h3{margin:18px 0 4px;font-size:16px}
+dialog p{margin:0}#u-text{font-size:18px}
+dialog label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px}
+dialog input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--a)}dialog input[type=range]{width:45%;accent-color:var(--a)}
+dialog select{max-width:58%;min-height:44px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);padding:0 8px}
+dialog .later{width:100%;margin-top:6px;color:var(--soft)}dialog .dl{border:1px solid var(--soft);border-radius:10px;padding:0 14px}dialog small{display:block;margin-top:14px;font-size:13px;color:var(--soft)}
+dialog .main{width:100%;margin-top:18px}
+#u-notes{white-space:pre-line;font-size:15px;color:var(--soft)}
+@media(min-width:800px) and (min-height:700px){dialog{margin:auto;border-radius:22px}}
+</style>
+<nav>
+<button id="m-los" data-m="los">For you</button>
+<button id="m-amma" data-m="amma">In order</button>
+<button id="m-fav" data-m="fav">Saved</button>
+<button id="opt">Options</button>
+</nav>
+<div id="bar" aria-hidden="true"><i></i></div>
+<main id="feed" tabindex="0" aria-label="Verses"><section class="card end"><p>Loading</p></section></main>
+
+<dialog id="settings" aria-labelledby="st">
+<h2 id="st">Options</h2>
+<label>Show translation right away <input type="checkbox" id="s-open"></label>
+<label>Light background <input type="checkbox" id="s-paper"></label>
+<label>Text size <input type="range" id="s-size" min="34" max="70" step="2"></label>
+<label>In order from <select id="s-surah"></select></label>
+<label>All recitation offline <button id="s-dl" class="dl">Download 1.5 GB</button></label>
+<label>Reset level <select id="s-level"><option value="">Choose</option><option value="0">Beginner</option><option value="1">I read slowly</option><option value="2">I read fairly smoothly</option></select></label>
+<button class="main" data-close>Done</button>
+<small>Text and script: Mushaf al-Madinah, King Fahd Complex (via Quran.ws). English translation: Rowwad Translation Center, QuranEnc.com, version 1.0.22. Word meanings and word timing: Quran Foundation (Quran.com), loaded when needed. Offline timing: QuranLab, CC BY 4.0. Recitation: Yasser Al-Dosari, from EveryAyah.com.</small>
+<small>Long verses are cut only for reading practice, not to teach where you may stop. The explanations were summarised by Claude (AI) and have not been checked by a scholar.</small>
+</dialog>
+<dialog id="ask" aria-labelledby="a-h">
+<h2 id="a-h">Recitation without internet</h2>
+<p>Download all 6,236 verses once and they play anywhere. It takes about 1.5 GB, so use Wi-Fi. It continues while you read or use other apps.</p>
+<button class="main" id="a-now">Download now</button><button class="later" data-close>Later, in Options</button>
+</dialog>
+<dialog id="uitleg" aria-labelledby="u-h">
+<h2 id="u-h"></h2><p id="u-text"></p>
+<div id="u-v"><h3>The whole verse</h3><p id="u-verse" lang="en"></p></div>
+<div id="u-p"><h3>The verse before</h3><p id="u-prev" lang="en"></p></div>
+<h3>About this surah</h3><p id="u-intro"></p>
+<div id="u-n"><h3>Translation notes</h3><div id="u-notes" lang="en"></div></div>
+<button class="main" data-close>Keep reading</button>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), feed=$('feed'), KEY='aya-scroll', PER=10, DAY=864e5;
+/* Wat een stuk lastig maakt. x is per stuk een getal van 0 tot 1, w hoeveel moeite dat jou kost.
+   start is het beginpunt; de app past w en je niveau aan na elke keer Makkelijk of Moeilijk. */
+const F=['longer phrases','long words','words that are rare in the Quran','the shadda','tanwin','long vowels (madd)','hamza','silent letters and alif wasla'];
+const START=[3.2,2,2.6,1.2,1,1.2,1.2,1], MID=[.65,.24,.7,.29,.12,.16,.12,.19], LEVEL=[5.6,6.6,7.8];
+const S={mode:'los',open:false,paper:false,size:50,pos:'78:1',fav:[],letters:0,lvl:LEVEL[0],w:[...START],n:0,rep:{},ts:0};
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let META, IT=[], ix={}, V={}, R=null;
+
+/* ---------- Bewaren: in een bestand van de app (App is de brug naar Android) ---------- */
+const app=window.App;
+function save(learn){if(learn) S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{} try{app?.save(JSON.stringify(S))}catch{}}
+
+/* ---------- Het algoritme ---------- */
+const key=x=>x[0]+':'+x[1]+(x[3]>1?'/'+x[2]:'');
+const hard=x=>{let d=0;for(let i=0;i<8;i++) d+=S.w[i]*x[6+i]/99;return d};
+const chance=x=>1/(1+Math.exp(hard(x)-S.lvl)); // kans dat je dit makkelijk vindt
+const share=()=>IT.reduce((n,x)=>n+(chance(x)>=.8),0)/IT.length;
+function weak(){let b=-1,m=.2;S.w.forEach((w,i)=>{const g=w/START[i]-1;if(g>m){m=g;b=i}});return S.n<30?-1:b}
+function learn(x,ok,part){
+  const g=(ok-chance(x))*part, was=[S.lvl,...S.w];
+  S.lvl+=g*Math.max(.07,1.1/Math.sqrt(1+S.n/2));
+  S.w=S.w.map((w,i)=>Math.min(START[i]*3,Math.max(START[i]*.3,w-g*(S.n<10?0:.16)*(x[6+i]/99-MID[i])*START[i])));
+  return [S.lvl,...S.w].map((v,i)=>v-was[i]);
+}
+/* Herhalen: een moeilijk stuk komt snel terug, en steeds later als het lukt. */
+const GAP=[.007,1,3,7,16,35,90];
+function plan(k,ok){const o=S.rep[k]; let b=ok?(o?Math.min(6,o[0]+1):5):0; S.rep[k]=[b,Math.round((Date.now()+GAP[b]*DAY)/6e4)]}
+
+function next(){
+  if(S.mode==='amma') return slice(ix[S.pos]??ix[S.pos+'/1']??0);
+  if(S.mode==='fav') return shuffle(S.fav.map(k=>IT[ix[k]??ix[k+'/1']]).filter(Boolean)).slice(0,PER);
+  const now=Date.now()/6e4, used=new Set(), vers=x=>x[0]+':'+x[1];
+  const due=Object.entries(S.rep).filter(([k,r])=>r[1]<=now&&ix[k]!==undefined).sort((a,b)=>a[1][0]-b[1][0]||a[1][1]-b[1][1]).slice(0,4).map(([k])=>IT[ix[k]]);
+  due.forEach(x=>used.add(vers(x)));
+  // Nieuw: van een lang vers komt deel 2 pas nadat je deel 1 had.
+  const pool=shuffle(IT.filter((x,i)=>!S.rep[key(x)]&&(x[3]>1||x[5]>2)&&(x[2]===1||S.rep[key(IT[i-1])]))).slice(0,2500), foc=weak();
+  const pick=(aim,f)=>{let b=null,m=-9;for(const x of pool){if(used.has(vers(x))) continue;
+    const v=-Math.abs(chance(x)-aim)*3+(f>=0?x[6+f]/99*.7:0)+Math.random()*.12;if(v>m){m=v;b=x}} if(b) used.add(vers(b)); return b};
+  const aims=[.9,.85,.8,.85,.65,.85,.8,.75,.85,.92], out=[];
+  aims.forEach((a,i)=>{const d=[1,3,5,7].indexOf(i);const x=d>=0&&due[d]?due[d]:pick(a,i===2||i===6?foc:-1);if(x) out.push(x)});
+  return out;
+}
+const slice=i=>IT.slice(i,i+PER);
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- Tekst laden ---------- */
+const chunk={};
+function place(s,a){let c=0;META.start.forEach(([x,y],i)=>{if(x<s||(x===s&&y<=a)) c=i});return c}
+function load(s,a){const c=place(s,a);return chunk[c]??=fetch(`c/${String(c).padStart(2,'0')}.json`).then(r=>{if(!r.ok) throw 0;return r.json()}).then(l=>{for(const v of l) V[v.s+':'+v.a]=v}).catch(e=>{delete chunk[c];throw e})}
+
+/* ---------- Scherm ---------- */
+const I={
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" fill="currentColor"/></svg>',
+  book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4.5 7 4 3 4v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>',
+  mark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>'};
+const name=s=>META.soera[s-1].n;
+const sups=t=>esc(t).replace(/\[(\d+)\]/g,'<sup>$1</sup>');
+const WHOLE='<div class="tr whole"><p></p><button class="why show">Whole verse in English</button></div>';
+const english=(v,[,,,n,b,e])=>`<div class="tr"><p lang="en">${n>1?esc(v.g.slice(b,e).join(' '))+' <small>(word for word)</small>':sups(v.e)}</p><button class="show">Translation</button></div>`;
+/* Woordbetekenis en timing komen live van Quran.com; de app bewaart ze hooguit een week. */
+const live={};
+const waits={}; // de app haalt een bestand op en roept daarna got() aan
+window.got=(p,ok)=>{const w=waits[p];delete waits[p];w?.forEach(f=>f(ok))};
+const grab=p=>new Promise(f=>{(waits[p]??=[]).push(f);if(waits[p].length===1) app.want(p)});
+const ask=u=>live[u]??=grab(u).then(ok=>{if(!ok) throw 0;return fetch(u)}).then(r=>{if(!r.ok) throw 0;return r.json()}).catch(()=>{delete live[u];return null});
+async function gloss(v){
+  if(v.g) return v.g; const j=await ask(`live/w/${v.s}/${v.a}`);
+  const g=j?.verse?.words?.filter(w=>w.char_type_name==='word').map(w=>w.translation?.text||''); if(g?.length===v.t.length) v.g=g; return v.g;
+}
+async function timing(v,wait=4000){
+  if(v.q2) return v.q2; if(v.z===undefined) return v.q;
+  const j=await Promise.race([ask('live/t/'+v.s),new Promise(r=>setTimeout(r,wait,null))]);
+  const t=j?.audio_files?.[0]?.verse_timings?.find(x=>x.verse_key===v.s+':'+v.a); if(!t) return v.q;
+  const q=[]; for(const g of t.segments) if(g.length===3&&q[g[0]-1]===undefined) q[g[0]-1]=Math.max(0,g[1]/1000-v.z);
+  if(q.length!==v.t.length||[...q].some((x,i)=>x===undefined||(i&&x<q[i-1]))) return v.q;
+  return v.q2=q;
+}
+async function fill(){ // betekenis van de stukken in dit rondje, één voor één
+  const me=turn; for(const x of R?.list||[]){if(x[3]<2) continue; const v=V[x[0]+':'+x[1]]; if(!v.g) await gloss(v); if(me!==turn) return;
+    if(v.g) for(const c of feed.querySelectorAll(`[data-k="${key(x)}"] .whole`)) c.outerHTML=english(v,x);} fit();
+}
+function card(x,again){
+  const [s,a,p,n,b,e]=x, v=V[s+':'+a], k=key(x), f=S.fav.includes(k);
+  const part=n>1;
+  return `<section class="card${S.open?' open':''}" data-k="${k}">
+<div class="mid"><p class="ar" lang="ar">${v.t.slice(b,e).map((t,i)=>`<span class="w" data-i="${b+i}">${esc(t)}</span>`).join(' ')}</p>
+<p class="gl" lang="en" aria-live="polite"></p>
+${part&&!v.g?WHOLE:english(v,x)}</div>
+<div class="foot"><div class="info"><p>${esc(name(s))} ${s}:${a}${part?`<br>part ${p} of ${n}`:''}${again?'<br>once more':''}</p><button class="play" aria-label="Listen">${I.play}</button><button class="why" aria-label="Explanation and context">${I.book}</button><button class="fav" aria-label="Save" aria-pressed="${f}">${I.mark}</button></div>
+<div class="rate"><button data-r="0" aria-pressed="false">Hard</button><button data-r="1" aria-pressed="false">Easy</button></div>${S.n<3?'<p class="hint">How did this read? The app adapts to your answer.</p>':''}</div></section>`;
+}
+function rosette(fill){
+  const d='M0-24Q17-56 0-94Q-17-56 0-24Z';
+  return `<svg viewBox="-100 -100 200 200" aria-hidden="true">${[...Array(10).keys()].map(i=>`<path d="${d}" transform="rotate(${i*36})" fill="${i<fill?'var(--a)':'none'}" stroke="var(--a)" stroke-width="1.2"/>`).join('')}</svg>`;
+}
+const rnd=v=>v<.1?Math.max(1,Math.round(v*100)):Math.round(v*20)*5; // schatting, dus grof afgerond
+function fillEnd(){
+  const e=$('end'); if(!e) return;
+  const got=R.read.size, now=share(), f=weak(), later=[...R.hardk].length;
+  const lines=[];
+  if(S.n>=20) lines.push(`By rough estimate you now read about <b>${rnd(now)}%</b> of the Quran easily.`);
+  else lines.push(`${20-S.n} more ${20-S.n===1?'answer':'answers'} and the app can estimate your level.`);
+  if(f>=0) lines.push(`You seem to need practice with <b>${F[f]}</b>. You’ll get a bit more of that.`);
+  if(later) lines.push(`${later===1?'One hard piece comes':later+' hard pieces come'} back later.`);
+  e.innerHTML=`${rosette(Math.round(got/R.list.length*10))}<h2>${got===R.list.length?'That was '+got:got+' of '+R.list.length+' read'}</h2>${lines.map(l=>`<p>${l}</p>`).join('')}
+<p>${S.letters.toLocaleString('en')} letters read in total. According to a hadith every letter counts (Tirmidhi 2910).</p><button class="main" data-more>Ten more</button>`;
+}
+// Past de letters aan tot alles op het scherm staat.
+function fit(){
+  for(const c of feed.querySelectorAll('[data-k]')){
+    const ar=c.querySelector('.ar'), tr=c.querySelector('.tr p'), mid=c.querySelector('.mid'), n=ar.children.length;
+    let z=S.size*(n<4?1.35:n<6?1.2:n<8?1.06:1), t=17;
+    const set=()=>{ar.style.fontSize=z+'px';tr.style.fontSize=t+'px'};
+    const over=()=>ar.offsetHeight+Math.max(44,tr.offsetHeight)+50>mid.clientHeight||ar.scrollWidth>ar.clientWidth+1;
+    set(); while(over()&&t>15){t--;set()} while(over()&&z>28){z-=2;set()} while(over()&&t>12){t--;set()}
+  }
+}
+let turn=0;
+async function draw(){
+  const me=++turn; io.disconnect(); stop(); clearTimeout(timer);
+  for(const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed',b.dataset.m===S.mode);
+  const L=next();
+  if(!L.length){feed.innerHTML='<section class="card end"><h2>Nothing saved yet</h2><p>Tap the bookmark on a verse and it will appear here.</p><button class="main" data-more>Go to For you</button></section>';R=null;return save()}
+  try{await Promise.all(L.map(x=>load(x[0],x[1])))}catch{if(me===turn) fail();return}
+  if(me!==turn) return;
+  R={list:[...L],read:new Set(),rated:0,hardk:new Set(),again:0};
+  feed.innerHTML=L.map(x=>card(x)).join('')+'<section class="card end" id="end"></section>';
+  feed.scrollTop=0; fit(); $('bar').firstElementChild.style.width='0';
+  for(const c of feed.children) io.observe(c);
+  save(); fill();
+}
+function fail(){feed.innerHTML='<section class="card end"><h2>Couldn’t load</h2><p>Check your connection.</p><button class="main" data-more>Try again</button></section>';R=null}
+
+let timer;
+const item=c=>IT[ix[c.dataset.k]];
+function read(c){
+  const k=c.dataset.k; if(!R||R.read.has(k)) return; R.read.add(k); R.touched=true;
+  const [s,a,,,b,e]=item(c); S.letters+=(V[s+':'+a].t.slice(b,e).join('').match(/[\u0621-\u063a\u0641-\u064a\u0671]/g)||[]).length;
+  if(!S.rep[k]) S.rep[k]=[3,Math.round((Date.now()+21*DAY)/6e4)]; // gelezen zonder oordeel
+  save(true);
+}
+function rate(c,ok){
+  const x=item(c), k=c.dataset.k; read(c);
+  if(c.delta){const [l,...w]=c.delta;S.lvl-=l;S.w=S.w.map((v,i)=>v-w[i])} else {S.n++;R.rated++;c.old=c.fresh?null:S.rep[k]} // van gedachten veranderd: eerst terugdraaien
+  if(c.old) S.rep[k]=c.old; else delete S.rep[k];
+  c.delta=learn(x,ok,c.dataset.again?.5:1); plan(k,ok);
+  c.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===ok));
+  if(ok) R.hardk.delete(k); else {
+    R.hardk.add(k);
+    if(!c.dataset.again&&!c.queued&&R.again<3&&S.mode==='los'){ // moeilijk: over drie schermen nog een keer
+      c.queued=true;R.again++; let at=c; for(let i=0;i<3&&at.nextElementSibling&&at.nextElementSibling.id!=='end';i++) at=at.nextElementSibling;
+      if(at!==c){at.insertAdjacentHTML('afterend',card(x,true));const nw=at.nextElementSibling;nw.dataset.again=1;io.observe(nw);fit()}
+    }
+  }
+  save(true);
+  setTimeout(()=>c.nextElementSibling?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}),180);
+}
+const io=new IntersectionObserver(es=>{for(const e of es){
+  const c=e.target, k=c.dataset.k;
+  if(!e.isIntersecting){if(playing===c) stop();continue}
+  clearTimeout(timer);
+  $('bar').firstElementChild.style.width=[...feed.children].indexOf(c)/(feed.children.length-1)*100+'%';
+  if(c.id==='end'){if(S.mode==='amma'&&R){const i=ix[key(R.list[R.list.length-1])];S.pos=key(IT[(i+1)%IT.length]);save(true)} fillEnd();continue}
+  if(!k) continue;
+  if(c.fresh===undefined) c.fresh=!S.rep[k];
+  if(S.mode==='amma'){S.pos=k;$('s-surah').value=item(c)[0];save()}
+  timing(V[item(c)[0]+':'+item(c)[1]],1); // alvast ophalen, zodat Luister direct start
+  timer=setTimeout(()=>read(c),1500+c.querySelectorAll('.w').length*500);
+}},{root:feed,threshold:.6});
+
+/* ---------- Recitatie: q zegt wanneer elk woord begint, zodat ook een deel van een vers kan klinken ---------- */
+const au=new Audio(), clips={}; let playing=null, want=0, until=0;
+function icon(c,on){const b=c.querySelector('.play');b.innerHTML=on?I.stop:I.play;b.setAttribute('aria-label',on?'Stop':'Listen')}
+function unlit(c){c.querySelectorAll('.lit').forEach(w=>w.classList.remove('lit'))}
+function stop(){want++;au.pause();if(playing){icon(playing,false);unlit(playing);playing=null}}
+async function clip(v){ // de app haalt het fragment op bij EveryAyah en bewaart het op je telefoon
+  const p=`audio/${String(v.s).padStart(3,'0')}${String(v.a).padStart(3,'0')}.mp3`; let r=await fetch(p).catch(()=>null);
+  if(!r?.ok){if(!await grab(p)) throw 0; r=await fetch(p)} if(!r.ok) throw 0;
+  return new Blob([await r.arrayBuffer()],{type:'audio/mpeg'});
+}
+async function play(c,word=-1){
+  stop(); const me=want, [s,a,,,b,e]=item(c), v=V[s+':'+a], k=s+':'+a; playing=c; icon(c,true);
+  try{
+    if(au.dataset.k!==k){
+      const bl=await (clips[k]??=clip(v)); if(me!==want) return;
+      if(au.src) URL.revokeObjectURL(au.src);
+      const ready=new Promise((ok,no)=>{au.onloadedmetadata=ok;au.onerror=no}); au.src=URL.createObjectURL(bl); au.dataset.k=k; await ready;
+      if(me!==want) return;
+    }
+    const q=await timing(v,v.q?250:1500); if(me!==want) return; c.q=q;
+    // Is de tijd van een woord onzeker (-1), begin dan iets eerder of stop iets later.
+    let from=word>=0?word:b, to=word>=0?word+1:e;
+    while(q&&from>0&&q[from]<0) from--; while(q&&to<q.length&&q[to]<0) to++;
+    until=q&&to<q.length?q[to]:0; au.currentTime=q&&from?Math.max(0,q[from]):0;
+    await au.play(); if(me===want) follow(c,v,me);
+  }catch{ if(me!==want) return; delete clips[k]; delete au.dataset.k; stop(); c.querySelector('.gl').textContent='Not saved yet, needs internet' }
+}
+function follow(c,v,me){
+  if(me!==want) return;
+  const t=au.currentTime; if(until&&t>=until) return stop();
+  const q=c.q; if(q){let k=-1;for(let i=0;i<q.length&&q[i]<=t+.04;i++) if(q[i]>=0) k=i;for(const w of c.querySelectorAll('.w')) w.classList.toggle('lit',+w.dataset.i===k)}
+  requestAnimationFrame(()=>follow(c,v,me));
+}
+au.onended=stop;
+
+async function why(c){
+  const [s,a,,n]=item(c), v=V[s+':'+a]; if(a>1) try{await load(s,a-1)}catch{}
+  const p=V[s+':'+(a-1)], plain=t=>t.replace(/\[\d+\]/g,'');
+  $('u-h').textContent=`${name(s)} ${s}:${a}`; $('u-text').textContent=v.u||''; $('u-text').hidden=!v.u;
+  $('u-v').hidden=n<2; $('u-verse').innerHTML=sups(v.e);
+  $('u-p').hidden=!p||a<2; $('u-prev').innerHTML=p?sups(p.e).replace(/<sup>.*?<\/sup>/g,''):'';
+  $('u-intro').textContent=META.soera[s-1].i; $('u-n').hidden=!v.f; $('u-notes').textContent=v.f||'';
+  $('uitleg').showModal(); $('uitleg').scrollTop=0;
+}
+feed.addEventListener('click',e=>{
+  const c=e.target.closest('.card'), b=e.target.closest('button'); if(!c) return;
+  if(b?.hasAttribute('data-more')){if(S.mode==='fav'&&!S.fav.length) S.mode='los'; return void draw()}
+  const k=c.dataset.k; if(!k) return;
+  if(b?.dataset.r) return rate(c,+b.dataset.r);
+  if(b?.classList.contains('fav')){const on=!S.fav.includes(k);S.fav=on?[...S.fav,k]:S.fav.filter(x=>x!==k);b.setAttribute('aria-pressed',on);return save(true)}
+  if(b?.classList.contains('play')) return void(playing===c?stop():play(c));
+  if(b?.classList.contains('why')) return void why(c);
+  const w=e.target.closest('.w');
+  if(w){const [s,a]=item(c), v=V[s+':'+a], i=+w.dataset.i; unlit(c); stop(); const gl=c.querySelector('.gl'); gl.textContent=''; w.classList.add('lit');
+    gloss(v).then(g=>{gl.textContent=g?.[i]||(g?'':'Word meaning needs internet')}); timing(v).then(q=>{if(q&&w.classList.contains('lit')&&q[i]>=0) play(c,i)}); return}
+  if(e.target.closest('.tr')) c.classList.toggle('open');
+});
+document.querySelector('nav').addEventListener('click',e=>{
+  const m=e.target.dataset.m; if(m){if(IT.length){S.mode=m;draw()}} else if(e.target.id==='opt') $('settings').showModal();
+});
+for(const d of document.querySelectorAll('dialog')) d.addEventListener('click',e=>{if(e.target===d||e.target.hasAttribute('data-close')) d.close()});
+function look(){document.documentElement.classList.toggle('papier',!!S.paper);try{app?.bars(!!S.paper)}catch{}$('s-open').checked=S.open;$('s-paper').checked=S.paper;$('s-size').value=S.size}
+$('s-open').onchange=e=>{S.open=e.target.checked;feed.querySelectorAll('[data-k]').forEach(c=>c.classList.toggle('open',S.open));save(true)};
+$('s-paper').onchange=e=>{S.paper=e.target.checked;look();save(true)};
+$('s-size').oninput=e=>{S.size=+e.target.value;fit();save(true)};
+$('s-surah').onchange=e=>{S.pos=e.target.value+':1';S.mode='amma';draw()};
+// Alle recitatie op de telefoon: de app haalt de verzen op de achtergrond op (Offline.java).
+const gb=n=>n.toLocaleString('en');
+function offline(){
+  let o; try{o=JSON.parse(app.offline())}catch{return}
+  const full=o.done>=6236; $('s-dl').textContent=full?'All saved':o.run?`${gb(o.done)} of 6,236, tap to pause`:o.msg?o.msg+', try again':o.done>50?`${gb(o.done)} saved, continue`:'Download 1.5 GB';
+  $('s-dl').disabled=full; $('a-now').disabled=full; return o;
+}
+$('s-dl').onclick=()=>{const o=offline(); if(!o) return; app.download(!o.run); setTimeout(offline,300)};
+setInterval(()=>{if($('settings').open) offline()},1000);
+$('a-now').onclick=()=>{app.download(true);$('ask').close();$('settings').showModal();offline()};
+$('opt').addEventListener('click',offline);
+$('s-level').onchange=e=>{if(e.target.value==='') return;S.lvl=LEVEL[+e.target.value];S.w=[...START];S.n=0;S.mode='los';e.target.value='';save(true);draw()};
+// Android: terugknop sluit eerst een open venster, en het geluid stopt als je de app verlaat.
+window.goBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false};
+window.leave=()=>stop();
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')) return;
+  const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}
+});
+const get=u=>fetch(u).then(r=>{if(!r.ok) throw 0;return r.json()});
+Promise.all([get('meta.json'),get('items.json'),get('state.json')]).then(async([m,it,old])=>{
+  Object.assign(S,old); look();
+  META=m; IT=it; IT.forEach((x,i)=>ix[key(x)]=i);
+  $('s-surah').innerHTML=m.soera.map((s,i)=>`<option value="${i+1}">${i+1} ${esc(s.n)}</option>`).join('');
+  $('s-surah').value=S.pos.split(':')[0];
+  try{await document.fonts.load('42px Hafs','ا')}catch{}
+  await draw(); new ResizeObserver(fit).observe(feed);
+  const o=offline(); if(o&&o.done<6236&&!o.run&&!S.asked){S.asked=1;save();$('ask').showModal()}
+}).catch(fail);
+}
+</script>
+</body>
+</html>
