@@ -1,38 +1,30 @@
 # Aya scroll
 
-Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te leren lezen. Eén vers per scherm, met Engelse vertaling, uitleg en recitatie. Je geeft aan of een vers makkelijk of moeilijk was en de app past zich daarop aan. De app zelf is in het Engels.
+Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te leren lezen. Android-app voor eigen gebruik, in het Engels.
 
-| Map | Wat |
-|---|---|
-| `app/` | De Android-app voor eigen gebruik (`nl.ltc.ayascroll`), met recitatie zonder internet |
-| `web/` | De webversie voor anderen, zonder recitatie en woordbetekenis |
-| `tests/` | Tests voor het downloaden en het afspelen |
+<img src="docs/scherm.png" width="280" alt="Een vers in de app, met de knoppen om aan te geven of het makkelijk of moeilijk was">
 
-## Hoe de app werkt
-- `app/src/main/assets/www/index.html` is het hele scherm, inclusief het algoritme. In `c/` staan de verzen, in `items.json` de stukjes waarin lange verzen zijn geknipt.
-- `MainActivity.java` toont die pagina, bewaart je voortgang en haalt woordbetekenis en timing op.
-- `Store.java` en `Offline.java` halen de recitatie op (1,5 GB) en bewaren die op de telefoon. Dat gaat in stukken van 8 MB uit één groot bestand. `assets/pakket.bin` zegt waar elk vers in dat bestand staat.
+**Stand (versie 1.3, 2 januari 2027):** gebouwd en getest in een browser met een nagebootste telefoon. Versie 1.3 is nog niet op een echte telefoon getest.
 
-## Bouwen
-Nodig: Linux, Java 17, Gradle en Python 3. Geen Android SDK.
+## Wat kan het
+- De hele Koran, één kort stuk per scherm; lange verzen zijn geknipt
+- Medina-schrift met duidelijke harakat
+- Engelse vertaling en korte uitleg per vers
+- Je geeft aan of een vers makkelijk of moeilijk was, en de app past zich daarop aan
+- Recitatie van Yasser Al-Dosari, waarbij het woord dat klinkt oplicht
+- Alle recitatie op je telefoon bewaren (1,5 GB), zodat het ook zonder internet werkt
 
-1. Zet `sleutel.p12` en `wachtwoord.txt` in deze map. Ze zitten in `Aya-scroll-broncode-en-sleutel.zip` en horen **nooit** op GitHub.
-2. Verhoog bij een update `versionCode` in `app/src/main/AndroidManifest.xml`.
-3. Draai `./build.sh`. De app staat daarna in `build/aya-scroll.apk`.
+## Installeren
+1. Open `Aya-scroll.apk` op je telefoon en sta installeren toe als Android erom vraagt.
+2. Had je al een versie? Installeer eroverheen. Verwijder de oude niet, want dan ben je je voortgang en opgeslagen verzen kwijt.
+3. Recitatie zonder internet: open **Options** en tik op de knop achter **All recitation offline**.
 
-Alleen met dezelfde sleutel kan een nieuwe versie over de oude heen, met behoud van voortgang en opgeslagen verzen.
+## Problemen
+- **"Phone is full":** de app stopt met downloaden als er minder dan 200 MB vrij is. Maak ruimte en tik opnieuw.
+- **"No internet, waiting":** de download gaat vanzelf verder en stopt pas na tien minuten zonder internet.
 
-## Tests
-- `tests/afspelen.py`: hoe snel een vers begint te spelen, ook zonder internet (Python met Playwright).
-- `tests/nl/ltc/ayascroll/T.java`: downloaden met onderbrekingen. Vraagt de recitatie als `-Dmp3=map` en `-Dzip=bestand`.
-- `app/src/test/`: test van de Android-code. Nog nooit geslaagd: Maven Central weigert steeds één hulpbestand (fout 429). De app is ook nog niet op een emulator getest.
-
-De eerste twee stoppen met een fout als iets niet klopt.
-
-## Bekende punten
-- Webversie: laden de verzen de eerste keer niet, dan helpt "Try again" niet en moet je de pagina verversen. In de Android-app is dit opgelost.
-- Gegevens van Quran.com worden na een week gewist zodra je de app opent. Blijft de app langer dicht, dan staan ze tot die tijd nog op de telefoon.
-- Het veld `z` in `c/` (waar een stukje begint) is deels berekend met de timing van Quran.com.
+## Privacy
+Je voortgang blijft op je telefoon. De app haalt alleen recitatie op bij EveryAyah.com en woordbetekenis en timing bij Quran.com.
 
 ## Bronnen en voorwaarden
 - Arabische tekst en lettertype: King Fahd Complex (Medina), via Quran.ws
@@ -42,3 +34,6 @@ De eerste twee stoppen met een fout als iets niet klopt.
 - De uitleg is samengevat door Claude (AI) en niet door een geleerde nagekeken
 
 **Houd deze repo privé en deel de Android-app niet.** Voor het verspreiden van de recitatie en de gegevens van Quran.com is geen toestemming. Voor anderen is de versie in `web/`.
+
+## Zelf bouwen
+Zie [docs/techniek.md](docs/techniek.md), ook voor de webversie in `web/` en de tests.

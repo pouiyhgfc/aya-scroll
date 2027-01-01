@@ -344,7 +344,8 @@ for(const d of document.querySelectorAll('dialog')) d.addEventListener('click',e
 function look(){document.documentElement.classList.toggle('papier',!!S.paper);try{app?.bars(!!S.paper)}catch{}$('s-open').checked=S.open;$('s-paper').checked=S.paper;$('s-size').value=S.size}
 $('s-open').onchange=e=>{S.open=e.target.checked;feed.querySelectorAll('[data-k]').forEach(c=>c.classList.toggle('open',S.open));save(true)};
 $('s-paper').onchange=e=>{S.paper=e.target.checked;look();save(true)};
-$('s-size').oninput=e=>{S.size=+e.target.value;fit();save(true)};
+$('s-size').oninput=e=>{S.size=+e.target.value;fit()};
+$('s-size').onchange=()=>save(true);
 $('s-surah').onchange=e=>{S.pos=e.target.value+':1';S.mode='amma';draw()};
 // Alle recitatie op de telefoon: de app haalt de verzen op de achtergrond op (Offline.java).
 const gb=n=>n.toLocaleString('en');

@@ -96,7 +96,7 @@ class Store {
       dir.mkdirs();
       done.set(count(dir));
       last = System.nanoTime();
-      File[] old = dir.listFiles((d, n) -> n.endsWith(".tmp"));
+      File[] old = dir.listFiles((d, n) -> n.endsWith(".tmp") && new File(d, n).lastModified() < System.currentTimeMillis() - 3600_000); // alleen oude resten, niet wat nu binnenkomt
       if (old != null) for (File f : old) f.delete();
       // Groepen van ongeveer 8 MB met verzen die achter elkaar in het pakket staan
       int[] from = new int[TOTAL + 1];

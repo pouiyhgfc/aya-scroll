@@ -20,8 +20,8 @@ public class T {
       Store.Loader m=L(); t=go(m,dir,5); while(m.done.get()<4000) Thread.sleep(1); off[0]=true; t.join(); System.out.println("netwerk weg: "+m.msg+" bij "+Store.count(dir)); must(m.msg.equals("No internet"),"melding"); off[0]=false;
       Store.Loader z=L(); z.all(dir,6,5); check("klaar",src,dir,z); System.out.println("aanvragen in totaal "+hits[0]);
       // lege bestanden tellen niet mee en worden hersteld; bij een volle telefoon blijft er ruimte over
-      for(int i=0;i<5;i++) new FileOutputStream(new File(dir,n[i*1000])).close(); must(Store.count(dir)==6231,"lege bestanden tellen"); new File(dir,"oud.tmp").createNewFile();
-      Store.spare=Long.MAX_VALUE; Store.Loader v=L(); v.all(dir,6,5); must(v.msg.equals("Phone is full")&&Store.count(dir)==6231&&!new File(dir,"oud.tmp").exists(),"volle telefoon"); Store.spare=200_000_000;
+      for(int i=0;i<5;i++) new FileOutputStream(new File(dir,n[i*1000])).close(); must(Store.count(dir)==6231,"lege bestanden tellen"); new File(dir,"oud.tmp").createNewFile(); new File(dir,"oud.tmp").setLastModified(1); new File(dir,"nieuw.tmp").createNewFile();
+      Store.spare=Long.MAX_VALUE; Store.Loader v=L(); v.all(dir,6,5); must(v.msg.equals("Phone is full")&&Store.count(dir)==6231&&!new File(dir,"oud.tmp").exists()&&new File(dir,"nieuw.tmp").delete(),"volle telefoon"); Store.spare=200_000_000;
       Store.Loader u=L(); u.all(dir,6,5); check("lege bestanden hersteld",src,dir,u);
       // korte storing: gaat vanzelf verder
       for(int i=0;i<3000;i++) new File(dir,n[i]).delete(); Store.patience=60000; Store.Loader k=L(); t=go(k,dir,5); while(k.done.get()<4000) Thread.sleep(1); off[0]=true; Thread.sleep(9000); System.out.println("korte storing: "+k.msg+", loopt nog "+k.run); must(k.run&&k.msg.equals("No internet"),"wachten"); off[0]=false; t.join(); check("na korte storing",src,dir,k); must(k.msg.isEmpty(),"melding weg");
