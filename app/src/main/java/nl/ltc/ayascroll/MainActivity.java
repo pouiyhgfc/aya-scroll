@@ -48,8 +48,17 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "App");
     web.setWebViewClient(new Client());
     setContentView(web, new ViewGroup.LayoutParams(-1, -1));
-    clean(new File(getCacheDir(), "live"));
     web.loadUrl("https://" + HOST + "/index.html");
+  }
+
+  @Override protected void onStart() {
+    super.onStart();
+    clean(new File(getCacheDir(), "live"));
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    web.evaluateJavascript("window.enter&&enter()", null);
   }
 
   @Override protected void onPause() {
@@ -121,7 +130,7 @@ public class MainActivity extends Activity {
     try {
       if (p.matches("audio/\\d{6}\\.mp3")) {
         String n = p.substring(6);
-        return reply(200, "audio/mpeg", new FileInputStream(new File(getFilesDir(), "audio/" + n)));
+        return reply(200, "audio/mpeg", saved(new File(getFilesDir(), "audio/" + n)));
       }
       if (p.matches("live/w/\\d{1,3}/\\d{1,3}")) {
         return reply(200, "application/json", new FileInputStream(live(p)));
@@ -137,6 +146,11 @@ public class MainActivity extends Activity {
     } catch (IOException e) {
       return reply(404, "text/plain", new ByteArrayInputStream(new byte[0]));
     }
+  }
+
+  private static InputStream saved(File f) throws IOException {
+    if (f.length() == 0) throw new IOException("leeg"); // dan haalt de pagina het opnieuw op
+    return new FileInputStream(f);
   }
 
   private File live(String p) { return new File(getCacheDir(), "live/" + p.substring(5).replace('/', '_')); }

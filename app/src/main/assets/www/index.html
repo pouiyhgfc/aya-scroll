@@ -117,7 +117,8 @@ let META, IT=[], ix={}, V={}, R=null;
 
 /* ---------- Bewaren: in een bestand van de app (App is de brug naar Android) ---------- */
 const app=window.App;
-function save(learn){if(learn) S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{} try{app?.save(JSON.stringify(S))}catch{}}
+let ready=false; // pas bewaren als de oude voortgang geladen is, anders zou een leesfout die overschrijven
+function save(learn){if(!ready) return;if(learn) S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{} try{app?.save(JSON.stringify(S))}catch{}}
 
 /* ---------- Het algoritme ---------- */
 const key=x=>x[0]+':'+x[1]+(x[3]>1?'/'+x[2]:'');
@@ -227,6 +228,7 @@ function fit(){
 }
 let turn=0;
 async function draw(){
+  if(!IT.length) return start();
   const me=++turn; io.disconnect(); stop(); clearTimeout(timer);
   for(const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed',b.dataset.m===S.mode);
   const L=next();
@@ -348,7 +350,7 @@ $('s-surah').onchange=e=>{S.pos=e.target.value+':1';S.mode='amma';draw()};
 const gb=n=>n.toLocaleString('en');
 function offline(){
   let o; try{o=JSON.parse(app.offline())}catch{return}
-  const full=o.done>=6236; $('s-dl').textContent=full?'All saved':o.run?`${gb(o.done)} of 6,236, tap to pause`:o.msg?o.msg+', try again':o.done>50?`${gb(o.done)} saved, continue`:'Download 1.5 GB';
+  const full=o.done>=6236; $('s-dl').textContent=full?'All saved':o.run?(o.msg?o.msg+', waiting':`${gb(o.done)} of 6,236, tap to pause`):o.msg?o.msg+', try again':o.done>50?`${gb(o.done)} saved, continue`:'Download 1.5 GB';
   $('s-dl').disabled=full; $('a-now').disabled=full; return o;
 }
 $('s-dl').onclick=()=>{const o=offline(); if(!o) return; app.download(!o.run); setTimeout(offline,300)};
@@ -358,14 +360,17 @@ $('opt').addEventListener('click',offline);
 $('s-level').onchange=e=>{if(e.target.value==='') return;S.lvl=LEVEL[+e.target.value];S.w=[...START];S.n=0;S.mode='los';e.target.value='';save(true);draw()};
 // Android: terugknop sluit eerst een open venster, en het geluid stopt als je de app verlaat.
 window.goBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false};
-window.leave=()=>stop();
+window.leave=()=>{stop();clearTimeout(timer)};
+window.enter=()=>{if(R) for(const c of feed.children){io.unobserve(c);io.observe(c)}}; // leestimer weer aan
 addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')) return;
   const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}
 });
 const get=u=>fetch(u).then(r=>{if(!r.ok) throw 0;return r.json()});
-Promise.all([get('meta.json'),get('items.json'),get('state.json')]).then(async([m,it,old])=>{
-  Object.assign(S,old); look();
+const start=()=>Promise.all([get('meta.json'),get('items.json'),get('state.json').catch(()=>null)]).then(async([m,it,old])=>{
+  let own=null; try{own=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(!ready) Object.assign(S,(own?.ts||0)>(old?.ts||0)?own:old); // is state.json beschadigd, dan de kopie van de pagina
+  ready=true; look();
   META=m; IT=it; IT.forEach((x,i)=>ix[key(x)]=i);
   $('s-surah').innerHTML=m.soera.map((s,i)=>`<option value="${i+1}">${i+1} ${esc(s.n)}</option>`).join('');
   $('s-surah').value=S.pos.split(':')[0];
@@ -373,6 +378,7 @@ Promise.all([get('meta.json'),get('items.json'),get('state.json')]).then(async([
   await draw(); new ResizeObserver(fit).observe(feed);
   const o=offline(); if(o&&o.done<6236&&!o.run&&!S.asked){S.asked=1;save();$('ask').showModal()}
 }).catch(fail);
+start();
 }
 </script>
 </body>

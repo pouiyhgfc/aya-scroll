@@ -25,7 +25,14 @@ Alleen met dezelfde sleutel kan een nieuwe versie over de oude heen, met behoud 
 ## Tests
 - `tests/afspelen.py`: hoe snel een vers begint te spelen, ook zonder internet (Python met Playwright).
 - `tests/nl/ltc/ayascroll/T.java`: downloaden met onderbrekingen. Vraagt de recitatie als `-Dmp3=map` en `-Dzip=bestand`.
-- `app/src/test/`: test van de Android-code. Geschreven, maar nog nooit uitgevoerd.
+- `app/src/test/`: test van de Android-code. Nog nooit geslaagd: Maven Central weigert steeds één hulpbestand (fout 429). De app is ook nog niet op een emulator getest.
+
+De eerste twee stoppen met een fout als iets niet klopt.
+
+## Bekende punten
+- Webversie: laden de verzen de eerste keer niet, dan helpt "Try again" niet en moet je de pagina verversen. In de Android-app is dit opgelost.
+- Gegevens van Quran.com worden na een week gewist zodra je de app opent. Blijft de app langer dicht, dan staan ze tot die tijd nog op de telefoon.
+- Het veld `z` in `c/` (waar een stukje begint) is deels berekend met de timing van Quran.com.
 
 ## Bronnen en voorwaarden
 - Arabische tekst en lettertype: King Fahd Complex (Medina), via Quran.ws
