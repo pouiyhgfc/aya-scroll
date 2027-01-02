@@ -17,7 +17,7 @@
 ## Welk vers je krijgt
 - Elk rondje heeft tien stukken. Voor elk daarvan neemt `next()` de 300 ongeziene stukken die het best bij je niveau passen, loot er 25 uit en kiest de soera die je het langst niet had.
 - `show()` onthoudt alles wat in beeld was, ook zonder oordeel (`S.seen`, 60 dagen). Stukken met bijna dezelfde tekst, zoals het refrein van Ar-Rahman, tellen samen als gezien (`same` in `meta.json`: minstens 75% dezelfde woorden).
-- Een moeilijk vers komt na een dag terug, daarna na steeds langer. Hooguit twee per rondje, en nooit iets dat je de laatste 20 uur al zag.
+- Een moeilijk vers komt na een dag terug, daarna na steeds langer. Hooguit twee per rondje, en nooit iets dat je de laatste 20 uur al zag. Wat pas moeilijk was gaat voor. In de simulatie (`node tests/afwisseling.js`, 90 dagen) blijft 2 tot 3% van de moeilijke verzen langer dan twee weken weg.
 
 ## Bouwen
 Nodig: Linux, Java 17, Gradle en Python 3. Geen Android SDK.
