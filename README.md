@@ -1,39 +1,13 @@
 # Aya scroll
 
-Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te leren lezen. Android-app voor eigen gebruik, in het Engels.
+Scroll door korte Koranverzen in plaats van door social media, en leer zo beter Arabisch lezen.
 
-<img src="docs/scherm.png" width="280" alt="Een vers in de app, met de knoppen om aan te geven of het makkelijk of moeilijk was">
+<img src="docs/scherm.png" width="240" alt="Een vers in de app, met de knoppen om aan te geven of het makkelijk of moeilijk was">
 
-**Stand (versie 1.3, 2 januari 2027):** gebouwd en getest in een browser met een nagebootste telefoon. Versie 1.3 is nog niet op een echte telefoon getest.
+- De hele Koran, één kort stuk per scherm
+- Duidelijk Medina-schrift met Engelse vertaling
+- Past zich aan: jij zegt of een vers makkelijk of moeilijk was
 
-## Wat kan het
-- De hele Koran, één kort stuk per scherm; lange verzen zijn geknipt
-- Medina-schrift met duidelijke harakat
-- Engelse vertaling, en bij een deel van de verzen een noot of korte uitleg
-- Je geeft aan of een vers makkelijk of moeilijk was, en de app past zich daarop aan
-- Recitatie van Yasser Al-Dosari, waarbij het woord dat klinkt oplicht
-- Alle recitatie op je telefoon bewaren (1,5 GB), zodat het ook zonder internet werkt
+**Geen download hier.** De Android-app is voor eigen gebruik: voor het verspreiden van de recitatie en de gegevens van Quran.com is geen toestemming.
 
-## Installeren
-1. Open `Aya-scroll.apk` op je telefoon en sta installeren toe als Android erom vraagt.
-2. Had je al een versie? Installeer eroverheen. Verwijder de oude niet, want dan ben je je voortgang en opgeslagen verzen kwijt.
-3. Recitatie zonder internet: open **Options** en tik op de knop achter **All recitation offline**.
-
-## Problemen
-- **"Phone is full":** de app stopt met downloaden als er minder dan 200 MB vrij is. Maak ruimte en tik opnieuw.
-- **"No internet, waiting":** de download gaat vanzelf verder en stopt pas na tien minuten zonder internet.
-
-## Privacy
-Je voortgang blijft op je telefoon. De app haalt alleen recitatie op bij EveryAyah.com en woordbetekenis en timing bij Quran.com.
-
-## Bronnen en voorwaarden
-- Arabische tekst en lettertype: King Fahd Complex (Medina), via Quran.ws
-- Vertaling: Rowwad Translation Center, QuranEnc.com, versie 1.0.22
-- Recitatie: Yasser Al-Dosari, via EveryAyah.com
-- Timing zonder internet: QuranLab, CC BY 4.0. Woordbetekenis en timing met internet: Quran.com, hooguit een week bewaard
-- De uitleg is samengevat door Claude (AI) en niet door een geleerde nagekeken
-
-**Houd deze repo privé en deel de Android-app niet.** Voor het verspreiden van de recitatie en de gegevens van Quran.com is geen toestemming. Voor anderen is de versie in `web/`.
-
-## Zelf bouwen
-Zie [docs/techniek.md](docs/techniek.md), ook voor de webversie in `web/` en de tests.
+**[Uitgebreide uitleg →](docs/uitleg.md)** Alles wat hij kan, privacy en bronnen.
