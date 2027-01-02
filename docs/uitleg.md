@@ -6,7 +6,7 @@ Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te 
 
 <img src="scherm.png" width="280" alt="Een vers in de app, met de knoppen om aan te geven of het makkelijk of moeilijk was">
 
-**Stand (versie 1.3, 2 januari 2027):** gebouwd en getest in een browser met een nagebootste telefoon. Versie 1.3 is nog niet op een echte telefoon getest.
+**Stand (versie 1.4, 2 januari 2027):** gebouwd en getest in een browser met een nagebootste telefoon. Versie 1.4 is nog niet op een echte telefoon getest.
 
 ## Wat kan het
 - De hele Koran, één kort stuk per scherm; lange verzen zijn geknipt
@@ -14,7 +14,7 @@ Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te 
 - Engelse vertaling, en bij een deel van de verzen een noot of korte uitleg
 - Je geeft aan of een vers makkelijk of moeilijk was, en de app past zich daarop aan
 - Recitatie van Yasser Al-Dosari, waarbij het woord dat klinkt oplicht
-- Alle recitatie op je telefoon bewaren (1,5 GB), zodat het ook zonder internet werkt
+- Alle recitatie op je telefoon bewaren (1,5 GB). Staat alles erop, dan gebruikt de app alleen dat en start een vers meteen
 
 ## Installeren
 1. Open `Aya-scroll.apk` op je telefoon en sta installeren toe als Android erom vraagt.
@@ -26,7 +26,7 @@ Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te 
 - **"No internet, waiting":** de download gaat vanzelf verder en stopt pas na tien minuten zonder internet.
 
 ## Privacy
-Je voortgang blijft op je telefoon. De app haalt alleen recitatie op bij EveryAyah.com en woordbetekenis en timing bij Quran.com.
+Je voortgang blijft op je telefoon. De app haalt alleen recitatie op bij EveryAyah.com en woordbetekenis en timing bij Quran.com. Staat alle recitatie op je telefoon, dan gaat hij alleen nog het internet op als je op een woord tikt voor de betekenis.
 
 ## Bronnen en voorwaarden
 - Arabische tekst en lettertype: King Fahd Complex (Medina), via Quran.ws

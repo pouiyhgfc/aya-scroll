@@ -31,6 +31,20 @@ try:
             go(g,s)
             for i in (1,3): g.evaluate(f"feed.scrollTop=feed.clientHeight*{i}"); g.wait_for_timeout(450); T.append(g.evaluate(PLAY,i)); g.evaluate('leave()')
         print(name,'start na (ms):',T); assert min(T)>=0 and max(T)<2000,name; g.close()
+    # 2b. Alles bewaard: geen enkele vraag aan internet, behalve de betekenis van een woord waar je op tikt
+    g=page(b,"p=>{(window.asked??=[]).push(p);setTimeout(()=>got(p,false),20)}",E); g.goto(URL); g.wait_for_selector('.rate')
+    for s in (2,18,36,55,67):
+        go(g,s)
+        for i in (1,3): g.evaluate(f"feed.scrollTop=feed.clientHeight*{i}"); g.wait_for_timeout(450); assert g.evaluate(PLAY,i)>=0; g.evaluate('leave()')
+    assert not g.evaluate('window.asked'),g.evaluate('window.asked'); g.evaluate("feed.children[3].querySelector('.w').click()"); g.wait_for_timeout(300)
+    A=g.evaluate('window.asked'); print('alles bewaard, gevraagd na tik op woord:',A); assert len(A)==1 and A[0].startswith('live/w/'); g.close()
+    # 2c. Nog niet alles bewaard: betekenis en timing komen wel van internet
+    g=page(b,"p=>{(window.asked??=[]).push(p);setTimeout(()=>got(p,false),20)}",E); g.add_init_script("App.offline=()=>JSON.stringify({run:false,done:300,msg:''})"); g.goto(URL); g.wait_for_selector('.rate'); g.wait_for_timeout(800); assert g.evaluate('asked.length')>0; g.close()
+    # 2d. Onzekere timing: in 3:7 begint een stukje echt op 33,6 s. Vroeger begon de app op 24 s, nu hooguit een paar tellen te vroeg
+    g=page(b,REAL,E,json.dumps(dict(full=True,ts=9,mode='fav',fav=[f'3:7/{i}' for i in range(2,8)],asked=1)))
+    g.add_init_script("window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}"); g.goto(URL); g.wait_for_selector('.rate')
+    for i in range(6): g.evaluate(f"feed.scrollTop=feed.clientHeight*{i}"); g.wait_for_timeout(450); g.evaluate(f"feed.children[{i}].querySelector('.play').click()"); g.wait_for_timeout(700); g.evaluate('leave()')
+    at=[round(x,1) for x in g.evaluate('at')]; print('3:7 begint op',at,g.evaluate("[...feed.children].map(c=>c.dataset.k)")); assert len(at)==6 and any(29<x<=34 for x in at); g.close()
     # 3. Voortgang blijft bestaan als state.json kapot, leeg of weg is
     mine=json.dumps(dict(n=250,fav=['2:255'],ts=5,pos='78:1'))
     for bad in ('\0\0\0\0','{}','{"n":2','weg'):
