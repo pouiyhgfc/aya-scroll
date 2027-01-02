@@ -141,7 +141,9 @@ function next(){
   if(S.mode==='fav') return shuffle(S.fav.map(k=>IT[ix[k]??ix[k+'/1']]).filter(Boolean)).slice(0,PER);
   const now=Date.now()/6e4, vers=x=>x[0]+':'+x[1], used=new Set(), sura=[...S.last], out=[];
   const when=k=>Math.abs(S.seen[k]||0); // minuut waarop je het zag; negatief is: alleen een stuk met bijna dezelfde tekst gezien
-  for(const k in S.seen) if(when(k)<now-60*1440||when(k)>now+5) delete S.seen[k]; // na twee maanden mag alles weer
+  for(const k in S.seen){ // na twee maanden mag alles weer; stond de klok vooruit, dan telt het vanaf nu
+    if(when(k)<now-60*1440) delete S.seen[k]; else if(when(k)>now) S.seen[k]=Math.sign(S.seen[k])*Math.floor(now);
+  }
   const add=x=>{out.push(x);used.add(vers(x));sura.push(x[0]);(twin[ix[key(x)]]||[]).forEach(i=>used.add(vers(IT[i])))};
   // Herhalen: hooguit twee per rondje, en nooit iets dat je de laatste 20 uur al zag. Wat pas moeilijk was gaat voor, in gelote volgorde, zodat niets achteraan blijft staan.
   const back=shuffle(Object.keys(S.rep).filter(k=>S.rep[k][1]<=now&&ix[k]!==undefined&&when(k)<=now-1200));
@@ -149,7 +151,7 @@ function next(){
   // Nieuw: nog niet gezien. Van een lang vers komt deel 2 pas nadat je deel 1 had.
   const had=k=>S.rep[k]||S.seen[k], big=x=>x[3]>1||x[5]>2;
   let pool=IT.filter((x,i)=>!had(key(x))&&big(x)&&(x[2]===1||S.rep[key(IT[i-1])]||S.seen[key(IT[i-1])]>0));
-  if(pool.length<200) pool=IT.filter(big).sort((a,b)=>when(key(a))-when(key(b))).slice(0,1500); // bijna alles gehad: begin bij wat het langst geleden is
+  if(pool.length<200) pool=shuffle(IT.filter(big)).sort((a,b)=>when(key(a))-when(key(b))).slice(0,1500); // bijna alles gehad: begin bij wat het langst geleden is
   const ease=pool.map(x=>[chance(x),x]).sort((a,b)=>a[0]-b[0]), foc=weak(); // van moeilijk naar makkelijk
   const pick=(aim,f)=>{ // neem de 300 stukken die het best bij je niveau passen en loot daaruit; een soera die je net had, gaat achteraan
     let hi=ease.findIndex(e=>e[0]>=aim); if(hi<0) hi=ease.length; let lo=hi;
