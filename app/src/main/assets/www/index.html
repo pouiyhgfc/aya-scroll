@@ -181,11 +181,12 @@ async function gloss(v){
 }
 async function timing(v,wait=4000){
   if(v.q2) return v.q2; if(S.full||v.z===undefined) return v.q;
-  const j=await Promise.race([ask('live/t/'+v.s),new Promise(r=>setTimeout(r,wait,null))]);
-  const t=j?.audio_files?.[0]?.verse_timings?.find(x=>x.verse_key===v.s+':'+v.a); if(!t) return v.q;
-  const q=[]; for(const g of t.segments) if(g.length===3&&q[g[0]-1]===undefined) q[g[0]-1]=Math.max(0,g[1]/1000-v.z);
-  if(q.length!==v.t.length||[...q].some((x,i)=>x===undefined||(i&&x<q[i-1]))) return v.q;
-  return v.q2=q;
+  const late=ask('live/t/'+v.s).then(j=>{ // komt het antwoord te laat voor nu, dan is het er de volgende keer
+    const t=j?.audio_files?.[0]?.verse_timings?.find(x=>x.verse_key===v.s+':'+v.a); if(!t) return;
+    const q=[]; for(const g of t.segments) if(g.length===3&&q[g[0]-1]===undefined) q[g[0]-1]=Math.max(0,g[1]/1000-v.z);
+    if(q.length===v.t.length&&![...q].some((x,i)=>x===undefined||(i&&x<q[i-1]))) v.q2=q;
+  });
+  await Promise.race([late,new Promise(r=>setTimeout(r,wait))]); return v.q2||v.q;
 }
 async function fill(){ // betekenis van de stukken in dit rondje, één voor één
   if(S.full) return;
@@ -314,9 +315,9 @@ async function play(c,word=-1){
       if(me!==want) return;
     }
     const q=v.q2||v.q||await timing(v,1500); if(me!==want) return; c.q=q;
-    const from=word>=0?word:b, to=word>=0?word+1:e, tail=au.duration;
-    until=q&&to<q.length?(q[to]<0?guess(v,q,to,tail,2.5):q[to]):0;
-    au.currentTime=q&&from?Math.max(0,q[from]<0?guess(v,q,from,tail,-3.5):q[from]):0;
+    const from=word>=0?word:b, to=word>=0?word+1:e, tail=au.duration, slack=word>=0?1:3.5; // bij één woord dichter erop
+    until=q&&to<q.length?(q[to]<0?guess(v,q,to,tail,slack-(word>=0?0:1)):q[to]):0;
+    au.currentTime=q&&from?Math.max(0,q[from]<0?guess(v,q,from,tail,-slack):q[from]):0;
     await au.play(); if(me===want) follow(c,v,me);
   }catch{ if(me!==want) return; delete clips[k]; delete au.dataset.k; stop(); c.querySelector('.gl').textContent='Not saved yet, needs internet' }
 }
@@ -347,7 +348,7 @@ feed.addEventListener('click',e=>{
   if(b?.classList.contains('why')) return void why(c);
   const w=e.target.closest('.w');
   if(w){const [s,a]=item(c), v=V[s+':'+a], i=+w.dataset.i; unlit(c); stop(); const gl=c.querySelector('.gl'); gl.textContent=''; w.classList.add('lit');
-    gloss(v).then(g=>{gl.textContent=g?.[i]||(g?'':'Word meaning needs internet')}); Promise.resolve(v.q2||v.q||timing(v)).then(q=>{if(q&&w.classList.contains('lit')&&q[i]>=0) play(c,i)}); return}
+    gloss(v).then(g=>{gl.textContent=g?.[i]||(g?'':'Word meaning needs internet')}); Promise.resolve(v.q2||v.q||timing(v)).then(q=>{if(q&&w.classList.contains('lit')) play(c,i)}); return}
   if(e.target.closest('.tr')) c.classList.toggle('open');
 });
 document.querySelector('nav').addEventListener('click',e=>{
@@ -375,7 +376,7 @@ $('s-level').onchange=e=>{if(e.target.value==='') return;S.lvl=LEVEL[+e.target.v
 // Android: terugknop sluit eerst een open venster, en het geluid stopt als je de app verlaat.
 window.goBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false};
 window.leave=()=>{stop();clearTimeout(timer)};
-window.enter=()=>{if(R) for(const c of feed.children){io.unobserve(c);io.observe(c)}}; // leestimer weer aan
+window.enter=()=>{if(ready&&!S.full) offline(); if(R) for(const c of feed.children){io.unobserve(c);io.observe(c)}}; // leestimer weer aan
 addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')) return;
   const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}

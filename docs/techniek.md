@@ -12,7 +12,7 @@
 - `Store.java` en `Offline.java` halen de recitatie op (1,5 GB) en bewaren die op de telefoon. Dat gaat in stukken van 8 MB uit één groot bestand. `assets/pakket.bin` zegt waar elk vers in dat bestand staat.
 
 - Staat alle recitatie op de telefoon (`S.full`), dan vraagt de pagina niets meer op internet, behalve de betekenis van een woord waar je op tikt. Geknipte verzen tonen dan de vertaling van het hele vers.
-- De bewaarde timing is bij sommige woorden onzeker (-1). `guess()` schat die tijd op letters tussen de zekere woorden eromheen, met 3,5 s marge. Gemeten op 1.350 stukjes met een onzeker begin: met 3 s marge begint de helft hooguit 1,2 s te vroeg en 95% hooguit 5,1 s. Zonder schatting was dat 4,2 en 25,2 s.
+- De bewaarde timing is bij sommige woorden onzeker (-1). `guess()` schat die tijd op letters tussen de zekere woorden eromheen, met 3,5 s marge. Gemeten op 1.350 stukjes met een onzeker begin: de helft begint hooguit 1,5 s te vroeg en 95% hooguit 5,6 s. Zonder schatting was dat 4,2 en 25,2 s. Ongeveer 6% begint juist te laat, zodat het eerste woord deels wegvalt. 73 verzen hebben geen bewaarde timing; geknipte stukjes daarvan spelen het hele vers.
 
 ## Bouwen
 Nodig: Linux, Java 17, Gradle en Python 3. Geen Android SDK.

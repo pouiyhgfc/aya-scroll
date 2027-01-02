@@ -45,6 +45,15 @@ try:
     g.add_init_script("window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}"); g.goto(URL); g.wait_for_selector('.rate')
     for i in range(6): g.evaluate(f"feed.scrollTop=feed.clientHeight*{i}"); g.wait_for_timeout(450); g.evaluate(f"feed.children[{i}].querySelector('.play').click()"); g.wait_for_timeout(700); g.evaluate('leave()')
     at=[round(x,1) for x in g.evaluate('at')]; print('3:7 begint op',at,g.evaluate("[...feed.children].map(c=>c.dataset.k)")); assert len(at)==6 and any(29<x<=34 for x in at); g.close()
+    # 2e. Woord met onzekere timing klinkt ook als je erop tikt
+    g=page(b,REAL,E,json.dumps(dict(full=True,ts=9,mode='fav',fav=['3:7/5'],asked=1))); g.add_init_script("window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}")
+    g.goto(URL); g.wait_for_selector('.rate'); g.click('.w >> nth=0'); g.wait_for_timeout(900); at=g.evaluate('at'); print('tik op onzeker woord begint op',at); assert len(at)==1 and 30<at[0]<36; g.close()
+    # 2f. Download klaar terwijl de app dicht was: na terugkomst meteen zonder internet verder
+    g=page(b,"p=>{(window.asked??=[]).push(p);setTimeout(()=>got(p,false),20)}",E); g.add_init_script("window.D=300;App.offline=()=>JSON.stringify({run:false,done:D,msg:''})"); g.goto(URL); g.wait_for_selector('.rate'); g.wait_for_timeout(1500)
+    g.evaluate("leave();D=6236;enter();asked=[]"); g.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); go(g,18); g.wait_for_timeout(600); print('na download gevraagd:',g.evaluate('asked')); assert not [x for x in g.evaluate('asked') if '/18' in x]; g.close()
+    # 2g. Timing die te laat kwam voor de eerste keer wordt daarna wel gebruikt
+    g=page(b,"p=>fetch('/pak/'+p).then(r=>setTimeout(()=>got(p,r.ok),400))",E,json.dumps(dict(ts=9,mode='fav',fav=['3:7/5'],asked=1))); g.add_init_script("App.offline=()=>JSON.stringify({run:false,done:300,msg:''});window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}")
+    g.goto(URL); g.wait_for_selector('.rate'); g.wait_for_timeout(3000); g.click('.play'); g.wait_for_timeout(500); at=g.evaluate('at'); print('met timing van internet begint op',at); assert abs(at[0]-33.6)<.2; g.close()
     # 3. Voortgang blijft bestaan als state.json kapot, leeg of weg is
     mine=json.dumps(dict(n=250,fav=['2:255'],ts=5,pos='78:1'))
     for bad in ('\0\0\0\0','{}','{"n":2','weg'):
