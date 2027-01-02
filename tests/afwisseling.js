@@ -1,0 +1,24 @@
+const fs=require('fs'),W=__dirname+'/../app/src/main/assets/www/';
+const html=fs.readFileSync(process.argv[2]||W+'index.html','utf8');
+const IT0=JSON.parse(fs.readFileSync(W+'items.json'));
+const a=html.indexOf("const F=['longer"),b=html.indexOf('const esc='),c=html.indexOf('/* ---------- Het algoritme'),d=html.indexOf('/* ---------- Tekst laden');
+const txt={};for(const f of fs.readdirSync(W+'c'))for(const v of JSON.parse(fs.readFileSync(W+'c/'+f)))txt[v.s+':'+v.a]=v.t;
+const strip=w=>w.replace(/[^\u0621-\u063a\u0641-\u064a\u0671]/g,'');
+function run(lvl,truth,behave,rounds=40){
+  let clock=1.8e12; const D={now:()=>clock};
+  const api=new Function('Date','IT0','SAME',`const PER=10,DAY=864e5;${html.slice(a,b)} let IT=IT0,ix={};IT.forEach((x,i)=>ix[x[0]+':'+x[1]+(x[3]>1?'/'+x[2]:'')]=i);${html.slice(c,d)};if(typeof twin==='object') for(const g of SAME) for(const i of g) twin[i]=g; return {S,next,key,chance,hard,learn,plan,show:typeof show==='function'?show:null}`)(D,IT0,JSON.parse(fs.readFileSync(W+'meta.json')).same);
+  const {S,next,key}=api; S.lvl=lvl; const seen=new Map(),texts=new Map(); let pr=0,ms=0,rep=0,sim=0,tot=0,su=[],chap={};
+  for(let r=0;r<rounds;r++){
+    const h0=process.hrtime.bigint(),L=next();ms=Math.max(ms,Number(process.hrtime.bigint()-h0)/1e6); clock+=behave.gap*6e4; su.push(new Set(L.map(x=>x[0])).size);
+    L.forEach((x,i)=>{ const k=key(x),t=(txt[x[0]+':'+x[1]].slice(x[4],x[5]||undefined)).map(strip).join(' '); 
+      if(i<behave.look){tot++; pr+=1/(1+Math.exp(api.hard(x)-truth)); if(seen.has(k))rep++; else if(texts.has(t))sim++; seen.set(k,1);texts.set(t,1);chap[x[0]]=(chap[x[0]]||0)+1; if(api.show) api.show(x);
+        if(Math.random()<behave.rate){const p=1/(1+Math.exp(api.hard(x)-truth)),ok=Math.random()<p?1:0;S.n++;api.learn(x,ok,1);api.plan(k,ok)} else if(Math.random()<behave.read&&!S.rep[k])S.rep[k]=[3,Math.round((clock+21*864e5)/6e4)];}
+      clock+=8000;});
+  }
+  const top=Object.values(chap).sort((p,q)=>q-p).slice(0,5).reduce((p,q)=>p+q,0)/tot;
+  return [`herhaald ${(rep/tot*100).toFixed(0)}%`,`zelfde tekst ${(sim/tot*100).toFixed(0)}%`,`soera's per rondje ${(su.reduce((p,q)=>p+q)/su.length).toFixed(1)}`,`soera's totaal ${Object.keys(chap).length}`,`top5 soera's ${(top*100).toFixed(0)}%`,`makkelijk ${(pr/tot*100).toFixed(0)}%`,`max ${ms.toFixed(0)} ms`,`eindniveau ${S.lvl.toFixed(1)}`].join(' | ');
+}
+for(const [n,l,t] of [['beginner',5.6,5.6],['midden',6.6,7],['goed',7.8,10],['vindt alles makkelijk',5.6,14],['vindt veel moeilijk',5.6,4]])
+ for(const [m,bh] of [['beoordeelt alles',{rate:1,read:1,look:10,gap:30}],['scrolt snel, weinig oordeel',{rate:.15,read:.3,look:10,gap:60}],['opent kort, 4 verzen',{rate:.3,read:.4,look:4,gap:120}]]) console.log(n.padEnd(22),m.padEnd(28),run(l,t,bh));
+
+console.log('--- een maand, 3 rondjes per dag'); for(const [n,l,t] of [['beginner',5.6,5.6],['midden',6.6,7],['vindt veel moeilijk',5.6,4],['goed',7.8,10]]) console.log(n.padEnd(22),run(l,t,{rate:.6,read:.5,look:10,gap:480},90));

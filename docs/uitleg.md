@@ -6,7 +6,7 @@ Scrollen door korte Koranverzen in plaats van door social media, om Arabisch te 
 
 <img src="scherm.png" width="280" alt="Een vers in de app, met de knoppen om aan te geven of het makkelijk of moeilijk was">
 
-**Stand (versie 1.4, 2 januari 2027):** gebouwd en getest in een browser met een nagebootste telefoon. Versie 1.4 is nog niet op een echte telefoon getest.
+**Stand (versie 1.5, 2 januari 2027):** gebouwd en getest in een browser met een nagebootste telefoon. Versie 1.5 is nog niet op een echte telefoon getest.
 
 ## Wat kan het
 - De hele Koran, één kort stuk per scherm; lange verzen zijn geknipt

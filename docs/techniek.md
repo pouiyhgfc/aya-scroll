@@ -14,6 +14,11 @@
 - Staat alle recitatie op de telefoon (`S.full`), dan vraagt de pagina niets meer op internet, behalve de betekenis van een woord waar je op tikt. Geknipte verzen tonen dan de vertaling van het hele vers.
 - De bewaarde timing is bij sommige woorden onzeker (-1). `guess()` schat die tijd op letters tussen de zekere woorden eromheen, met 3,5 s marge. Gemeten op 1.350 stukjes met een onzeker begin: de helft begint hooguit 1,5 s te vroeg en 95% hooguit 5,6 s. Zonder schatting was dat 4,2 en 25,2 s. Ongeveer 6% begint juist te laat, zodat het eerste woord deels wegvalt. Tik je op zo'n woord, dan klinkt er met opzet niets: een schatting zou bij 1 op de 5 het verkeerde woord laten horen. 73 verzen hebben geen bewaarde timing; geknipte stukjes daarvan spelen het hele vers.
 
+## Welk vers je krijgt
+- Elk rondje heeft tien stukken. Voor elk daarvan neemt `next()` de 300 ongeziene stukken die het best bij je niveau passen, loot er 25 uit en kiest de soera die je het langst niet had.
+- `show()` onthoudt alles wat in beeld was, ook zonder oordeel (`S.seen`, 60 dagen). Stukken met bijna dezelfde tekst, zoals het refrein van Ar-Rahman, tellen samen als gezien (`same` in `meta.json`: minstens 75% dezelfde woorden).
+- Een moeilijk vers komt na een dag terug, daarna na steeds langer. Hooguit twee per rondje, en nooit iets dat je de laatste 20 uur al zag.
+
 ## Bouwen
 Nodig: Linux, Java 17, Gradle en Python 3. Geen Android SDK.
 

@@ -57,6 +57,14 @@ try:
     # 2g. Timing die te laat kwam voor de eerste keer wordt daarna wel gebruikt
     g=page(b,"p=>fetch('/pak/'+p).then(r=>setTimeout(()=>got(p,r.ok),400))",E,json.dumps(dict(ts=9,mode='fav',fav=['3:7/5'],asked=1))); g.add_init_script("App.offline=()=>JSON.stringify({run:false,done:300,msg:''});window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}")
     g.goto(URL); g.wait_for_selector('.rate'); g.wait_for_timeout(3000); g.click('.play'); g.wait_for_timeout(500); at=g.evaluate('at'); print('met timing van internet begint op',at); assert abs(at[0]-33.6)<.2; g.close()
+    # 2h. Afwisseling: met veertig moeilijke verzen die 'terug moeten komen' en zonder oordelen zie je toch steeds iets anders
+    old=json.dumps(dict(full=True,ts=9,n=60,asked=1,rep={f'78:{i}':[0,1] for i in range(1,41)}))
+    g=page(b,REAL,E,old); g.goto(URL); g.wait_for_selector('.rate'); seen=[]
+    for r in range(6):
+        K=g.evaluate("[...feed.children].map(c=>c.dataset.k).filter(Boolean)"); assert sum(k.startswith('78:') for k in K)<=3,K
+        for i in range(len(K)): g.evaluate(f"feed.scrollTop=feed.clientHeight*{i}"); g.wait_for_timeout(120)
+        seen+=K; g.evaluate('leave()'); g.reload(); g.unroute('**/state.json'); g.route('**/state.json',lambda r:r.fulfill(body='{}')); g.reload(); g.wait_for_selector('.rate')
+    print('zes keer geopend:',len(seen),'verzen,',len(set(seen)),'verschillend'); assert len(set(seen))==len(seen); g.close()
     # 3. Voortgang blijft bestaan als state.json kapot, leeg of weg is
     mine=json.dumps(dict(n=250,fav=['2:255'],ts=5,pos='78:1'))
     for bad in ('\0\0\0\0','{}','{"n":2','weg'):

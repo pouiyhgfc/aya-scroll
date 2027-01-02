@@ -111,7 +111,7 @@ const $=i=>document.getElementById(i), feed=$('feed'), KEY='aya-scroll', PER=10,
    start is het beginpunt; de app past w en je niveau aan na elke keer Makkelijk of Moeilijk. */
 const F=['longer phrases','long words','words that are rare in the Quran','the shadda','tanwin','long vowels (madd)','hamza','silent letters and alif wasla'];
 const START=[3.2,2,2.6,1.2,1,1.2,1.2,1], MID=[.65,.24,.7,.29,.12,.16,.12,.19], LEVEL=[5.6,6.6,7.8];
-const S={mode:'los',open:false,paper:false,size:50,pos:'78:1',fav:[],letters:0,lvl:LEVEL[0],w:[...START],n:0,rep:{},ts:0};
+const S={mode:'los',open:false,paper:false,size:50,pos:'78:1',fav:[],letters:0,lvl:LEVEL[0],w:[...START],n:0,rep:{},seen:{},last:[],ts:0};
 const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let META, IT=[], ix={}, V={}, R=null;
 
@@ -133,22 +133,38 @@ function learn(x,ok,part){
   return [S.lvl,...S.w].map((v,i)=>v-was[i]);
 }
 /* Herhalen: een moeilijk stuk komt snel terug, en steeds later als het lukt. */
-const GAP=[.007,1,3,7,16,35,90];
+const GAP=[1,2,4,8,16,35,90];
 function plan(k,ok){const o=S.rep[k]; let b=ok?(o?Math.min(6,o[0]+1):5):0; S.rep[k]=[b,Math.round((Date.now()+GAP[b]*DAY)/6e4)]}
 
 function next(){
   if(S.mode==='amma') return slice(ix[S.pos]??ix[S.pos+'/1']??0);
   if(S.mode==='fav') return shuffle(S.fav.map(k=>IT[ix[k]??ix[k+'/1']]).filter(Boolean)).slice(0,PER);
-  const now=Date.now()/6e4, used=new Set(), vers=x=>x[0]+':'+x[1];
-  const due=Object.entries(S.rep).filter(([k,r])=>r[1]<=now&&ix[k]!==undefined).sort((a,b)=>a[1][0]-b[1][0]||a[1][1]-b[1][1]).slice(0,4).map(([k])=>IT[ix[k]]);
-  due.forEach(x=>used.add(vers(x)));
-  // Nieuw: van een lang vers komt deel 2 pas nadat je deel 1 had.
-  const pool=shuffle(IT.filter((x,i)=>!S.rep[key(x)]&&(x[3]>1||x[5]>2)&&(x[2]===1||S.rep[key(IT[i-1])]))).slice(0,2500), foc=weak();
-  const pick=(aim,f)=>{let b=null,m=-9;for(const x of pool){if(used.has(vers(x))) continue;
-    const v=-Math.abs(chance(x)-aim)*3+(f>=0?x[6+f]/99*.7:0)+Math.random()*.12;if(v>m){m=v;b=x}} if(b) used.add(vers(b)); return b};
-  const aims=[.9,.85,.8,.85,.65,.85,.8,.75,.85,.92], out=[];
-  aims.forEach((a,i)=>{const d=[1,3,5,7].indexOf(i);const x=d>=0&&due[d]?due[d]:pick(a,i===2||i===6?foc:-1);if(x) out.push(x)});
+  const now=Date.now()/6e4, vers=x=>x[0]+':'+x[1], used=new Set(), sura=[...S.last], out=[];
+  for(const k in S.seen) if(S.seen[k]<now-60*1440) delete S.seen[k]; // na twee maanden mag alles weer
+  const add=x=>{out.push(x);used.add(vers(x));sura.push(x[0]);(twin[ix[key(x)]]||[]).forEach(i=>used.add(vers(IT[i])))};
+  // Herhalen: hooguit twee per rondje, en nooit iets dat je de laatste 20 uur al zag.
+  const due=shuffle(Object.keys(S.rep).filter(k=>S.rep[k][1]<=now&&ix[k]!==undefined&&!(S.seen[k]>now-1200))).sort((a,b)=>S.rep[a][0]-S.rep[b][0]).slice(0,2).map(k=>IT[ix[k]]);
+  // Nieuw: nog niet gezien. Van een lang vers komt deel 2 pas nadat je deel 1 had.
+  const had=k=>S.rep[k]||S.seen[k], big=x=>x[3]>1||x[5]>2;
+  let pool=IT.filter((x,i)=>!had(key(x))&&big(x)&&(x[2]===1||had(key(IT[i-1]))));
+  if(pool.length<200) pool=IT.filter(big);
+  const ease=pool.map(x=>[chance(x),x]).sort((a,b)=>a[0]-b[0]), foc=weak(); // van moeilijk naar makkelijk
+  const pick=(aim,f)=>{ // neem de 300 stukken die het best bij je niveau passen en loot daaruit; een soera die je net had, gaat achteraan
+    let hi=ease.findIndex(e=>e[0]>=aim); if(hi<0) hi=ease.length; let lo=hi;
+    while(hi-lo<Math.min(300,ease.length)) if(lo>0&&(hi===ease.length||aim-ease[lo-1][0]<ease[hi][0]-aim)) lo--; else hi++;
+    const near=ease.slice(lo,hi).map(e=>e[1]).filter(x=>!used.has(vers(x)));
+    const age=x=>{const i=sura.lastIndexOf(x[0]);return i<0?40:Math.min(40,sura.length-1-i)};
+    return shuffle(near).slice(0,25).map(x=>[x,age(x)+(f>=0?x[6+f]/99*20:0)]).sort((a,b)=>b[1]-a[1])[0]?.[0];
+  };
+  const aims=[.9,.85,.8,.85,.65,.85,.8,.75,.85,.92];
+  aims.forEach((a,i)=>{const d=due[[3,7].indexOf(i)], x=d&&!used.has(vers(d))?d:pick(a,i===2||i===6?foc:-1);if(x) add(x)});
   return out;
+}
+let twin={}; // stukken met (bijna) dezelfde tekst, zoals het refrein van Ar-Rahman
+function show(x){ // onthoud wat in beeld was, ook zonder oordeel, samen met de stukken die bijna hetzelfde zijn
+  const t=Math.round(Date.now()/6e4), i=ix[key(x)];
+  for(const j of twin[i]||[i]) S.seen[key(IT[j])]=t;
+  if(S.last[S.last.length-1]!==x[0]) S.last=[...S.last,x[0]].slice(-40);
 }
 const slice=i=>IT.slice(i,i+PER);
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -262,7 +278,7 @@ function rate(c,ok){
   c.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===ok));
   if(ok) R.hardk.delete(k); else {
     R.hardk.add(k);
-    if(!c.dataset.again&&!c.queued&&R.again<3&&S.mode==='los'){ // moeilijk: over drie schermen nog een keer
+    if(!c.dataset.again&&!c.queued&&R.again<1&&S.mode==='los'){ // moeilijk: over drie schermen nog een keer
       c.queued=true;R.again++; let at=c; for(let i=0;i<3&&at.nextElementSibling&&at.nextElementSibling.id!=='end';i++) at=at.nextElementSibling;
       if(at!==c){at.insertAdjacentHTML('afterend',card(x,true));const nw=at.nextElementSibling;nw.dataset.again=1;io.observe(nw);fit()}
     }
@@ -278,6 +294,7 @@ const io=new IntersectionObserver(es=>{for(const e of es){
   if(c.id==='end'){if(S.mode==='amma'&&R){const i=ix[key(R.list[R.list.length-1])];S.pos=key(IT[(i+1)%IT.length]);save(true)} fillEnd();continue}
   if(!k) continue;
   if(c.fresh===undefined) c.fresh=!S.rep[k];
+  if(S.mode==='los') show(item(c));
   if(S.mode==='amma'){S.pos=k;$('s-surah').value=item(c)[0];save()}
   timing(V[item(c)[0]+':'+item(c)[1]],1); warm(c); warm(c.nextElementSibling); // alvast klaarzetten, zodat Luister direct start
   timer=setTimeout(()=>read(c),1500+c.querySelectorAll('.w').length*500);
@@ -376,7 +393,7 @@ $('opt').addEventListener('click',offline);
 $('s-level').onchange=e=>{if(e.target.value==='') return;S.lvl=LEVEL[+e.target.value];S.w=[...START];S.n=0;S.mode='los';e.target.value='';save(true);draw()};
 // Android: terugknop sluit eerst een open venster, en het geluid stopt als je de app verlaat.
 window.goBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false};
-window.leave=()=>{stop();clearTimeout(timer)};
+window.leave=()=>{stop();clearTimeout(timer);save()};
 window.enter=()=>{if(ready&&!S.full) offline(); if(R) for(const c of feed.children){io.unobserve(c);io.observe(c)}}; // leestimer weer aan
 addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')) return;
@@ -387,7 +404,7 @@ const start=()=>Promise.all([get('meta.json'),get('items.json'),get('state.json'
   let own=null; try{own=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(!ready) Object.assign(S,(own?.ts||0)>(old?.ts||0)?own:old); // is state.json beschadigd, dan de kopie van de pagina
   ready=true; look(); if(!S.full) offline();
-  META=m; IT=it; IT.forEach((x,i)=>ix[key(x)]=i);
+  META=m; IT=it; IT.forEach((x,i)=>ix[key(x)]=i); for(const g of m.same) for(const i of g) twin[i]=g;
   $('s-surah').innerHTML=m.soera.map((s,i)=>`<option value="${i+1}">${i+1} ${esc(s.n)}</option>`).join('');
   $('s-surah').value=S.pos.split(':')[0];
   try{await document.fonts.load('42px Hafs','ا')}catch{}
