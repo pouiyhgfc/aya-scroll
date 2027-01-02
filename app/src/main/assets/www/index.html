@@ -348,7 +348,8 @@ feed.addEventListener('click',e=>{
   if(b?.classList.contains('why')) return void why(c);
   const w=e.target.closest('.w');
   if(w){const [s,a]=item(c), v=V[s+':'+a], i=+w.dataset.i; unlit(c); stop(); const gl=c.querySelector('.gl'); gl.textContent=''; w.classList.add('lit');
-    gloss(v).then(g=>{gl.textContent=g?.[i]||(g?'':'Word meaning needs internet')}); Promise.resolve(v.q2||v.q||timing(v)).then(q=>{if(q&&w.classList.contains('lit')) play(c,i)}); return}
+    let mean='', quiet=''; const show=()=>{gl.textContent=[mean,quiet].filter(Boolean).join(' · ')}; // is de tijd van dit woord onzeker, dan liever geen geluid dan het verkeerde woord
+    gloss(v).then(g=>{mean=g?.[i]||(g?'':'Word meaning needs internet'); show()}); Promise.resolve(v.q2||v.q||timing(v)).then(q=>{if(!w.classList.contains('lit')) return; if(q&&q[i]>=0) play(c,i); else{quiet='no exact audio for this word'; show()}}); return}
   if(e.target.closest('.tr')) c.classList.toggle('open');
 });
 document.querySelector('nav').addEventListener('click',e=>{

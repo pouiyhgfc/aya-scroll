@@ -45,9 +45,12 @@ try:
     g.add_init_script("window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}"); g.goto(URL); g.wait_for_selector('.rate')
     for i in range(6): g.evaluate(f"feed.scrollTop=feed.clientHeight*{i}"); g.wait_for_timeout(450); g.evaluate(f"feed.children[{i}].querySelector('.play').click()"); g.wait_for_timeout(700); g.evaluate('leave()')
     at=[round(x,1) for x in g.evaluate('at')]; print('3:7 begint op',at,g.evaluate("[...feed.children].map(c=>c.dataset.k)")); assert len(at)==6 and any(29<x<=34 for x in at); g.close()
-    # 2e. Woord met onzekere timing klinkt ook als je erop tikt
+    # 2e. Woord met onzekere timing: geen verkeerd geluid, wel een melding, en het woord blijft gemarkeerd. Een zeker woord klinkt wel
     g=page(b,REAL,E,json.dumps(dict(full=True,ts=9,mode='fav',fav=['3:7/5'],asked=1))); g.add_init_script("window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}")
-    g.goto(URL); g.wait_for_selector('.rate'); g.click('.w >> nth=0'); g.wait_for_timeout(900); at=g.evaluate('at'); print('tik op onzeker woord begint op',at); assert len(at)==1 and 30<at[0]<36; g.close()
+    g.goto(URL); g.wait_for_selector('.rate'); g.click('.w >> nth=0'); g.wait_for_timeout(1500); print('onzeker woord:',g.inner_text('.gl >> nth=0')); assert g.evaluate('at')==[] and 'no exact audio' in g.inner_text('.gl >> nth=0') and g.locator('.w.lit').get_attribute('data-i')=='26'
+    g.close()
+    g=page(b,REAL,E,json.dumps(dict(full=True,ts=9,mode='fav',fav=['3:7/3'],asked=1))); g.add_init_script("window.at=[];const P=HTMLMediaElement.prototype,o=P.play;P.play=function(){at.push(this.currentTime);return o.call(this)}")
+    g.goto(URL); g.wait_for_selector('.rate'); g.click('.w >> nth=0'); g.wait_for_timeout(900); at=g.evaluate('at'); print('zeker woord begint op',at,g.inner_text('.gl >> nth=0')); assert len(at)==1 and abs(at[0]-16.22)<.1; g.close()
     # 2f. Download klaar terwijl de app dicht was: na terugkomst meteen zonder internet verder
     g=page(b,"p=>{(window.asked??=[]).push(p);setTimeout(()=>got(p,false),20)}",E); g.add_init_script("window.D=300;App.offline=()=>JSON.stringify({run:false,done:D,msg:''})"); g.goto(URL); g.wait_for_selector('.rate'); g.wait_for_timeout(1500)
     g.evaluate("leave();D=6236;enter();asked=[]"); g.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); go(g,18); g.wait_for_timeout(600); print('na download gevraagd:',g.evaluate('asked')); assert not [x for x in g.evaluate('asked') if '/18' in x]; g.close()
